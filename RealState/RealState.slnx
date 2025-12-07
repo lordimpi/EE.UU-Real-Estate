@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="RealState.Bussiness/RealState.Bussiness.csproj" />
+  <Project Path="RealState.Common/RealState.Common.csproj" />
+  <Project Path="RealState.Configurations/RealState.Configurations.csproj" />
+  <Project Path="RealState.DataAccess/RealState.DataAccess.csproj" />
+  <Project Path="RealState.WebAPI/RealState.WebAPI.csproj" />
+</Solution>
