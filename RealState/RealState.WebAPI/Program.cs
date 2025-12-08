@@ -1,3 +1,4 @@
+using Jose;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -5,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using RealState.Common.Configurations;
 using RealState.Common.Entities;
+using RealState.Common.Helpers;
 using RealState.Common.IOptionPattern;
 using RealState.Configurations.ServiceCollection;
 using RealState.DataAccess.Data;
@@ -89,8 +91,9 @@ builder.Services.AddOpenApi(options =>
 builder.Services.AddRealStateSDOptionsCore();
 
 builder.Services.BindOptions<DbOptions>(builder.Configuration, "ConnectionStrings");
-builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
+builder.Services.Configure<JwtConfiguration>(builder.Configuration.GetSection("JwtSettings"));
 builder.Services.Configure<FileConfiguration>(builder.Configuration.GetSection("Files"));
+builder.Services.Configure<CryptoConfiguration>(builder.Configuration.GetSection("Crypto"));
 
 builder.Services.AddOutputCache(opciones =>
 {
@@ -128,7 +131,42 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
-    var jwtSettings = builder.Configuration.GetSection("JwtSettings").Get<JwtSettings>();
+    var jwtSettings = builder.Configuration.GetSection("JwtSettings").Get<JwtConfiguration>();
+    var crytoConfig = builder.Configuration.GetSection("Crypto").Get<CryptoConfiguration>();
+
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var authHeader = context.Request.Headers["Authorization"].ToString();
+
+            if (string.IsNullOrWhiteSpace(authHeader) || !authHeader.StartsWith("Bearer "))
+                return Task.CompletedTask;
+
+            var encryptedToken = authHeader.Substring("Bearer ".Length);
+
+            try
+            {
+                using var rsa = RsaKeyProvider.GetPrivateKey(crytoConfig!.PrivateKey);
+
+                var jwt = JWT.Decode(
+                    encryptedToken,
+                    rsa,
+                    JweAlgorithm.RSA_OAEP,
+                    JweEncryption.A256GCM
+                );
+
+                context.Token = jwt;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error decodificando JWE: " + ex);
+                context.Fail("Token JWE inválido");
+            }
+
+            return Task.CompletedTask;
+        }
+    };
 
     options.TokenValidationParameters = new TokenValidationParameters
     {

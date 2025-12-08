@@ -1,6 +1,6 @@
 ﻿namespace RealState.Common.Configurations;
 
-public class JwtSettings
+public class JwtConfiguration
 {
     public string Key { get; set; } = string.Empty;
     public string Issuer { get; set; } = string.Empty;
