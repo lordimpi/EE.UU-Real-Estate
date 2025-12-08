@@ -490,7 +490,7 @@ Ahí se visualizarán los logs emitidos por la API (requests, errores, etc.) en 
 ### 1. Clonar el repositorio
 
 ```bash
-git clone <tu-repo>
+git clone https://github.com/lordimpi/EE.UU-Real-Estate.git
 cd RealState
 ```
 
@@ -519,13 +519,13 @@ dotnet run --project RealState.WebAPI
 
 ### 5. Probar la API
 
-- Abrir Scalar/Swagger (según configuración de tu proyecto), por ejemplo:
+- Abrir Scalar:
 
 ```text
 https://localhost:7032/scalar/v1
 ```
 
-Desde allí puedes probar todos los endpoints definidos en `v1.json`.
+Desde allí puedes probar todos los endpoints definidos.
 
 ---
 
