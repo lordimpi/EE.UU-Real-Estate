@@ -2,6 +2,19 @@
 
 namespace RealState.WebAPI.Middlewares;
 
+/// <summary>
+/// Middleware encargado de registrar (loggear) todo el ciclo de cada petición HTTP:
+/// el request entrante y el response saliente.
+/// </summary>
+/// <remarks>
+/// Este componente:
+/// <list type="bullet">
+///     <item>Lee el cuerpo de la request sin interferir con el pipeline (EnableBuffering).</item>
+///     <item>Captura el response mediante un stream temporal.</item>
+///     <item>Registra ambos contenidos junto con el CorrelationId.</item>
+/// </list>
+/// Es útil para auditoría, debugging y trazabilidad.
+/// </remarks>
 public class RequestResponseLoggingMiddleware
 {
     private readonly RequestDelegate _next;

@@ -26,7 +26,7 @@ Log.Logger = new LoggerConfiguration()
     .Enrich.With(new CorrelationIdEnricher(new HttpContextAccessor()))
     .WriteTo.Console()
     .WriteTo.File("logs/log-.txt", rollingInterval: RollingInterval.Day)
-    .WriteTo.Seq("http://localhost:5341")
+    //.WriteTo.Seq("http://localhost:5341")
     .MinimumLevel.Debug()
     .CreateLogger();
 
@@ -197,6 +197,24 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+//Crear BD y aplicar migraciones si es necesario
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+}
+
+// Llamar al seeder
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+
+    var context = services.GetRequiredService<AppDbContext>();
+    var userManager = services.GetRequiredService<UserManager<OwnerEntity>>();
+
+    await DbInitializer.SeedAsync(context, userManager);
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -214,8 +232,10 @@ if (app.Environment.IsDevelopment())
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<RequestResponseLoggingMiddleware>();
 app.UseMiddleware<ExceptionMiddleware>();
+app.UseMiddleware<ResponseEncryptionMiddleware>();
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();

@@ -3,6 +3,19 @@ using System.Net;
 
 namespace RealState.WebAPI.Middlewares;
 
+/// <summary>
+/// Middleware global encargado de capturar cualquier excepción no manejada
+/// que ocurra dentro del pipeline HTTP y generar una respuesta uniforme para el cliente.
+/// </summary>
+/// <remarks>
+/// Este middleware:
+/// <list type="bullet">
+///     <item>Evita que excepciones no controladas derriben la aplicación.</item>
+///     <item>Registra el error en el sistema de logs.</item>
+///     <item>Retorna un <see cref="ApiResponse{T}"/> consistente para el cliente.</item>
+///     <item>Incluye información detallada del error solo en entorno de desarrollo.</item>
+/// </list>
+/// </remarks>
 public class ExceptionMiddleware
 {
     private readonly RequestDelegate _next;
