@@ -35,9 +35,9 @@ Incluye:
 11. [Formato de respuesta global (ApiResponse)](#formato-de-respuesta-global-apiresponse)
 12. [Pruebas unitarias (NUnit + Moq)](#pruebas-unitarias-nunit--moq)
 13. [Docker (opcional)](#docker-opcional)
-14. [Cómo ejecutar el proyecto](#cómo-ejecutar-el-proyecto)
-15. [Roadmap](#roadmap)
-16. [Seguridad avanzada (JWE + cifrado de responses)](#seguridad-avanzada-jwe--cifrado-de-responses)
+14. [Seguridad avanzada (JWE + cifrado de responses)](#seguridad-avanzada-jwe--cifrado-de-responses)
+15. [Cómo ejecutar el proyecto](#cómo-ejecutar-el-proyecto)
+16. [Roadmap](#roadmap)
 
 ---
 
