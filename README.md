@@ -90,7 +90,7 @@ Incluyen auditoría y soporte para *soft delete* mediante campo `Status`.
 ### 🧩 Requisitos previos
 
 - **SDK .NET 10**  
-- **Visual Studio 2022 / 2026**  
+- **Visual Studio 2026 / 2022**  
   Cargar workloads:
   - ASP.NET & Web Development  
   - Data Storage and Processing  
