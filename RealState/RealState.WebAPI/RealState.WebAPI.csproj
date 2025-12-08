@@ -36,4 +36,8 @@
     <ProjectReference Include="..\RealState.DataAccess\RealState.DataAccess.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="archivos\" />
+  </ItemGroup>
+
 </Project>

@@ -3,5 +3,6 @@
   <Project Path="RealState.Common/RealState.Common.csproj" />
   <Project Path="RealState.Configurations/RealState.Configurations.csproj" />
   <Project Path="RealState.DataAccess/RealState.DataAccess.csproj" />
+  <Project Path="RealState.Tests/RealState.Tests.csproj" Id="5b181041-15d4-41ca-a958-a9de7813b57a" />
   <Project Path="RealState.WebAPI/RealState.WebAPI.csproj" />
 </Solution>
