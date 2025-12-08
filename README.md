@@ -1,17 +1,16 @@
+
 # 🏡 RealState API – .NET 10, SQL Server, Identity, JWT
 
-API REST para la gestión de propiedades inmobiliarias en Estados Unidos, desarrollada como una **propuesta técnica**, usando **Visual Studio 2022/2026** como IDE principal.
+API REST para la gestión de propiedades inmobiliarias en Estados Unidos, desarrollada como una **propuesta técnica**.
 
 Incluye:
 
 - Autenticación con **ASP.NET Core Identity + JWT + Refresh Tokens**
-- Gestión de **propiedades**, **imágenes** y **trazas**
-- Almacenamiento local o **Azure Blob Storage**
-- **Filtros y paginación**
-- Arquitectura por capas con **Unit of Work + Repositorios + Servicios**
-- **EF Core + SQL Server**, seeder automático
-- Pruebas con **NUnit + Moq** ejecutadas en **Test Explorer de Visual Studio**
-- Seguridad avanzada con **JWE + AES-GCM**
+- Gestión de **propiedades**, **imágenes** y **trazas/historial de cambios**
+- Manejo de imágenes en **almacenamiento local o Azure Blob Storage**
+- **Listados con filtros y paginación**
+- Arquitectura en capas con **Unit of Work + Repositories + Services**
+- **EF Core + SQL Server**, seeder automático y pruebas con **NUnit + Moq**
 
 ---
 
@@ -23,95 +22,132 @@ Incluye:
 4. [Configuración del proyecto](#configuración-del-proyecto)
    - [Requisitos previos](#requisitos-previos)
    - [Cadenas de conexión](#cadenas-de-conexión)
-   - [Modo de almacenamiento de archivos](#modo-de-almacenamiento-de-archivos)
+   - [Configuración de archivos (local / Azure Blob)](#configuración-de-archivos-local--azure-blob)
 5. [Seeder automático](#seeder-automático)
-6. [Autenticación (Identity + JWT + Refresh Tokens)](#autenticación)
+6. [Autenticación (Identity + JWT + Refresh Tokens)](#autenticación-identity--jwt--refresh-tokens)
 7. [Endpoints principales](#endpoints-principales)
-8. [Filtros y paginación](#filtros-y-paginación)
+   - [Auths](#auths)
+   - [Properties](#properties)
+   - [PropertyImages](#propertyimages)
+   - [PropertyTraces](#propertytraces)
+8. [Filtros y paginación de propiedades](#filtros-y-paginación-de-propiedades)
 9. [Manejo de imágenes](#manejo-de-imágenes)
 10. [Output Caching](#output-caching)
-11. [Formato ApiResponse](#apiresponse)
-12. [Pruebas unitarias en Visual Studio](#pruebas-unitarias)
-13. [Docker (Seq)](#docker)
-14. [Seguridad avanzada (JWE + AES-GCM)](#seguridad)
-15. [Cómo ejecutar el proyecto](#ejecución)
-16. [Roadmap](#roadmap)
+11. [Formato de respuesta global (ApiResponse)](#formato-de-respuesta-global-apiresponse)
+12. [Pruebas unitarias (NUnit + Moq)](#pruebas-unitarias-nunit--moq)
+13. [Docker (opcional)](#docker-opcional)
+14. [Cómo ejecutar el proyecto](#cómo-ejecutar-el-proyecto)
+15. [Roadmap](#roadmap)
 
 ---
 
-## 🏗️ Arquitectura general
+## 🏗️ Arquitectura general <a id="arquitectura-general"></a>
 
-<img width="1542" height="1024" src="https://github.com/user-attachments/assets/b2e81771-091c-4d49-ad65-72f5ba4d77ba" />
+El proyecto sigue una arquitectura en capas, separando responsabilidades claramente:
+
+<img width="1542" height="1024" alt="Arquitectura" src="https://github.com/user-attachments/assets/b2e81771-091c-4d49-ad65-72f5ba4d77ba" />
 
 ```text
-RealState.WebAPI    → Controllers, Scalar/Swagger, Middlewares
-RealState.Bussiness → Services y lógica de dominio
-RealState.DataAccess → Repositorios, UnitOfWork, DbContext (EF Core)
-RealState.Common    → DTOs, entidades, configuraciones
-SQL Server          → Base de datos
+RealState.WebAPI          → Capa de presentación (Controllers, Scalar/Swagger)
+RealState.Bussiness       → Capa de negocio (Services, reglas de dominio)
+RealState.DataAccess      → Repositorios, UnitOfWork, DbContext (EF Core)
+RealState.Common          → Entidades, DTOs, configuraciones, utilidades
+SQL Server                → Base de datos relacional
+```
+
+**Flujo típico de una request:**
+
+```text
+HTTP Request
+   → Controller (WebAPI)
+      → Service (Bussiness)
+         → UnitOfWork
+            → Repository (DataAccess)
+               → AppDbContext (EF Core)
+                  → SQL Server
 ```
 
 ---
 
-## 🗄️ Modelo de datos (ERD)
+## 🗄️ Modelo de datos (ERD) <a id="modelo-de-datos-erd"></a>
 
-<img width="1109" height="460" src="https://github.com/user-attachments/assets/c09d231e-d05c-4ffe-92eb-d330c990607a" />
+Modelo basado en el diagrama relacional de la prueba técnica:
 
-Entidades:
+<img width="1109" height="460" alt="image" src="https://github.com/user-attachments/assets/c09d231e-d05c-4ffe-92eb-d330c990607a" />
 
-- **OwnerEntity** (hereda de `IdentityUser`)
+### Entidades principales
+
+- **OwnerEntity**: hereda de `IdentityUser`
+  - Campos adicionales: `Name`, `LastName`, `Address`, `Photo`, `Birthday`
+  - Auditoría: `CreatedBy`, `CreatedAt`, `ModifiedBy`, `ModifiedAt`, `Status`
+
 - **PropertyEntity**
-- **PropertyImageEntity**
-- **PropertyTraceEntity**
+  - `IdProperty`, `Name`, `Address`, `Price`, `CodeInternal`, `Year`, `IdOwner`
+  - Relación con `OwnerEntity`, `PropertyImageEntity`, `PropertyTraceEntity`
+  - Auditoría + `Status` (soft delete)
 
-Incluyen auditoría y soporte para *soft delete* mediante campo `Status`.
+- **PropertyImageEntity**
+  - `IdPropertyImage`, `IdProperty`, `File` (URL/ruta del archivo), `Order`
+  - Auditoría + `Status`
+
+- **PropertyTraceEntity**
+  - `IdPropertyTrace`, `IdProperty`, `Name`, `Value`, `Tax`, `DateSale`
+  - Auditoría + `Status`
 
 ---
 
-## 🧰 Tecnologías utilizadas
+## 🧰 Tecnologías utilizadas <a id="tecnologías-utilizadas"></a>
 
 | Tecnología | Uso |
 |-----------|-----|
-| **.NET 10 Web API** | Backend |
-| **Visual Studio 2022/2026** | IDE principal |
-| **EF Core + SQL Server** | ORM + Base de datos |
-| **Identity** | Usuarios / autenticación |
-| **JWT + Refresh Tokens** | Seguridad |
-| **JWE + AES-GCM** | Protección avanzada |
-| **Azure Blob / File System** | Archivos |
-| **Mapster** | Mapeo DTO ↔ Entidad |
-| **Serilog + Seq** | Logging |
-| **NUnit + Moq** | Pruebas (Test Explorer VS) |
+| **.NET 10 Web API** | Framework principal de la API |
+| **ASP.NET Core Identity** | Gestión de usuarios (Owners) |
+| **JWT + Refresh Tokens** | Autenticación y renovación de sesiones |
+| **Entity Framework Core + SQL Server** | Acceso a datos |
+| **Serilog** | Logging estructurado |
+| **Azure Blob Storage / File System** | Almacenamiento de imágenes de propiedades y owners |
+| **Scalar / Swagger (v1.json)** | Documentación de la API |
+| **Mapster** | Mapeo entre entidades y DTOs |
+| **Output Cache** | Cacheo de listados de propiedades |
+| **NUnit + Moq** | Pruebas unitarias |
 
 ---
 
-## ⚙️ Configuración del proyecto
+## ⚙️ Configuración del proyecto <a id="configuración-del-proyecto"></a>
 
-### 🧩 Requisitos previos
+### Requisitos previos
 
-- **SDK .NET 10**  
-- **Visual Studio 2026 / 2022**  
-  Cargar workloads:
-  - ASP.NET & Web Development  
-  - Data Storage and Processing  
-  - Azure Development (opcional)
-- SQL Server (Express / LocalDB)
-- Docker Desktop *(opcional para Seq)*
+- [SDK .NET 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+- Visual Studio 2026 (desarrollo principal) y Visual Studio 2022 (validación)
+- SQL Server (Express/Developer o instancia remota)
+- Docker Desktop (opcional, solo si se usa Seq)
 
----
+
 
 ### Cadenas de conexión
 
+En `appsettings.json` se definen las cadenas de conexión:
+
 ```json
 "ConnectionStrings": {
-  "DefaultConnection": "TU_SQL_SERVER",
-  "AzureStorageConnection": "TU_STORAGE_CONNECTION"
+  "DefaultConnection": "Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=RealState;Integrated Security=True;Connect Timeout=30;Encrypt=True;Trust Server Certificate=False;Application Intent=ReadWrite;Multi Subnet Failover=False;Command Timeout=30",
+  "AzureStorageConnection": "DefaultEndpointsProtocol=https;AccountName=fakeaccount123;AccountKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==;EndpointSuffix=core.windows.net"
 }
 ```
 
+🔴 **IMPORTANTE:**  
+Antes de ejecutar el proyecto, debes reemplazar:
+
+- `DefaultConnection` por la cadena SQL Server proporcionada en tu entorno.
+- `AzureStorageConnection` por la conexión real de tu cuenta de Azure Storage (si usas Blob).
+
+Si no vas a usar Azure Blob, puedes dejar un valor dummy, pero la clave es que `FileConfiguration.Blob` controle el modo de almacenamiento.
+
 ---
 
-### Modo de almacenamiento de archivos
+### Configuración de archivos (local / Azure Blob)
+
+En `FileConfiguration` (vía `IGenericOptionsService<FileConfiguration>`) se controla dónde se guardan los archivos:
 
 ```json
 "FileConfiguration": {
@@ -119,191 +155,391 @@ Incluyen auditoría y soporte para *soft delete* mediante campo `Status`.
 }
 ```
 
-- `false` → disco local  
-- `true` → Azure Blob Storage  
+- `false` → se almacena en **sistema de archivos local** usando `IAlmacenadorArchivosLocal`.
+- `true`  → se almacena en **Azure Blob Storage** usando `IAlmacenadorArchivosAzure` y se generan SAS URLs temporales para lectura.
 
 ---
 
-## 🌱 Seeder automático
+## 🌱 Seeder automático <a id="seeder-automático"></a>
 
-Al iniciar la API:
+El proyecto incluye un **seeder** que:
 
-- Aplica migraciones
-- Crea la BD
-- Inserta registros iniciales
+- Crea la base de datos si no existe.
+- Aplica las migraciones de EF Core.
+- Inserta datos iniciales (owners, propiedades, imágenes y trazas de ejemplo según la configuración).
 
-Sin necesidad de scripts SQL manuales.
+Esto significa que:
+
+> Al ejecutar la API por primera vez, la base de datos **RealState** se crea automáticamente y se llena con datos de prueba.  
+> No es necesario correr scripts SQL manuales.
 
 ---
 
-## 🔐 Autenticación
+## 🔐 Autenticación (Identity + JWT + Refresh Tokens) <a id="autenticación-identity--jwt--refresh-tokens"></a>
 
-Soporta:
+La API utiliza:
 
-- Registro
-- Login
-- Refresh Tokens
-- Logout
-- Update Profile
+- `OwnerEntity : IdentityUser`
+- **Login + Registro + Actualización de perfil**
+- **JWT de acceso de corta duración**
+- **Refresh Tokens** persistidos en tabla `RefreshTokens` para renovar el JWT.
 
-Flujo:
+### Flujo de autenticación
 
 ```text
-Login → Access Token + Refresh Token
-Refresh → Nuevo acceso y refresh
-Logout → Revocación
+1. POST /api/v1/auths/register
+   → Crea OwnerEntity (con foto opcional).
+
+2. POST /api/v1/auths/login
+   → Devuelve:
+      - AccessToken (JWT)
+      - RefreshToken (string)
+
+3. El cliente usa el AccessToken en:
+      Authorization: Bearer {token}
+
+4. POST /api/v1/auths/refresh
+   → Recibe refreshToken
+   → Valida expiración / revocación
+   → Genera nuevo par (access + refresh)
+
+5. POST /api/v1/auths/logout
+   → Revoca el refreshToken actual
 ```
 
-Los tokens están **cifrados** usando **JWE**.
+### Endpoints de Auth
+
+- `POST /api/v1/auths/register`  
+  - `multipart/form-data` con campos de registro y `Photo` opcional (`IFormFile`).
+- `PUT /api/v1/auths/update`  
+  - Actualiza datos del owner autenticado (también admite nueva foto).
+- `POST /api/v1/auths/login`
+- `POST /api/v1/auths/refresh`
+- `POST /api/v1/auths/logout`
+
+Todos responden utilizando el modelo **ApiResponse<T>**.
 
 ---
 
-## 📍 Endpoints principales
+## 📍 Endpoints principales <a id="endpoints-principales"></a>
 
-Incluye:
+> La especificación completa de la API está en `v1.json` (OpenAPI/Scalar).
 
-- `/auths`
-- `/properties`
-- `/propertyimages`
-- `/propertytraces`
+### Auths
 
-Organizados con separación clara Controller → Service → Repository.
-
----
-
-## 🔎 Filtros y paginación
-
-Incluye parámetros:
-
-- `page`, `pageSize`
-- Nombre, dirección, precio, año
-- Owner
-- Código interno
-
-Los resultados siguen el formato ApiResponse con metadata de paginación.
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| POST | `/api/v1/auths/register` | Registrar nuevo owner (con foto opcional) |
+| PUT | `/api/v1/auths/update` | Actualizar perfil del owner autenticado |
+| POST | `/api/v1/auths/login` | Login con email y password |
+| POST | `/api/v1/auths/refresh` | Renovar tokens |
+| POST | `/api/v1/auths/logout` | Cerrar sesión (revoca refresh token) |
 
 ---
 
-## 🖼️ Manejo de imágenes
+### Properties
 
-- Carga con `multipart/form-data`
-- Almacenamiento local o Azure Blob
-- SAS URLs para lectura segura si usas Blob
+Controlador: `PropertiesController`
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| GET | `/api/v1/properties` | Listar propiedades con paginación y cache |
+| GET | `/api/v1/properties/{id:int}` | Obtener propiedad por Id |
+| GET | `/api/v1/properties/filter` | Listar propiedades con filtros + paginación |
+| POST | `/api/v1/properties` | Crear nueva propiedad (el owner es el usuario autenticado) |
+| PUT | `/api/v1/properties` | Actualizar datos de la propiedad |
+| PUT | `/api/v1/properties/change-price` | Cambiar precio de la propiedad |
+
+Los listados devuelven `ApiResponse<IEnumerable<PropertyDTO>>` con metadata de paginación.
 
 ---
 
-## ⚡ Output Caching
+### PropertyImages
 
-Para el endpoint principal de propiedades:
+Controlador: `PropertyImagesController`
 
-- Mejora rendimiento
-- Limpieza automática al crear/actualizar propiedades
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| POST | `/api/v1/propertyimages` | Agregar imagen a una propiedad (`multipart/form-data`) |
+| DELETE | `/api/v1/propertyimages/{id:int}` | Eliminar una imagen de propiedad |
 
 ---
 
-## 📦 Formato ApiResponse
+### PropertyTraces
+
+Controlador: `PropertyTracesController`
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| GET | `/api/v1/propertytraces/{propertyId:int}` | Obtener historial (trazas) de una propiedad |
+| POST | `/api/v1/propertytraces` | Agregar una nueva traza a la propiedad (venta, cambio, etc.) |
+
+---
+
+## 🔎 Filtros y paginación de propiedades <a id="filtros-y-paginación-de-propiedades"></a>
+
+El endpoint de filtros expone varios parámetros opcionales:
+
+```http
+GET /api/v1/properties/filter?page=1&pageSize=10&
+    name=House&
+    address=NY&
+    code=INT-001&
+    minPrice=100000&
+    maxPrice=500000&
+    year=2024&
+    owner=John
+```
+
+Parámetros soportados:
+
+- `page`, `pageSize` → control de paginación (`PaginationRequest`)
+- `name` → filtro por nombre de propiedad
+- `address` → filtro por dirección
+- `code` → código interno
+- `minPrice`, `maxPrice` → rango de precio
+- `year` → año de construcción
+- `owner` → nombre del owner (campo calculado `OwnerFullName` en `PropertyDTO`)
+
+Internamente, el `PropertiesController` utiliza:
+
+- `_propertyService.Query()` → `IQueryable<PropertyDTO>`
+- Filtros `Where(...)` encadenados
+- `Skip/Take` para paginación
+- Orden por `IdProperty` descendente
+
+---
+
+## 🖼️ Manejo de imágenes <a id="manejo-de-imágenes"></a>
+
+### Owners
+
+En el registro y actualización de perfil:
+
+- `RegisterDTO.Photo` y `UpdateDTO.Photo` son `IFormFile` opcionales.
+- Si se envía una foto:
+  - Si `Blob = true` → se usa `IAlmacenadorArchivosAzure` y se guarda en contenedor `owners`.
+  - Si `Blob = false` → se usa `IAlmacenadorArchivosLocal`.
+
+### Properties
+
+- `PropertyImagesController.AddImage` recibe `multipart/form-data` con:
+  - `IdProperty`
+  - `File` (IFormFile)
+  - `Order`
+- El `PropertyImageService` se encarga de:
+  - Guardar el archivo (local/Azure)
+  - Persistir la entidad `PropertyImageEntity`
+  - Soft delete al eliminar (`Status`, `ModifiedAt`, etc.)
+
+### Resolución de rutas
+
+- Cuando no se usa Blob:
+  - La API resuelve las rutas físicas combinando `ContentRootPath` + ruta relativa.
+- Cuando se usa Blob:
+  - Se generan **SAS URLs** de lectura temporal con `IAlmacenadorArchivosAzure.GenerarSasLectura(...)` para exponer imágenes de manera segura.
+
+---
+
+## ⚡ Output Caching <a id="output-caching"></a>
+
+El listado principal de propiedades (`GET /api/v1/properties`) utiliza **OutputCache**:
+
+```csharp
+[OutputCache(PolicyName = "medium", Tags = [CacheTagProperties])]
+public async Task<IActionResult> GetAll([FromQuery] PaginationRequest pagination) { ... }
+```
+
+- Respuestas cacheadas bajo la política `medium`.
+- Cuando se crea/actualiza/cambia el precio de una propiedad:
+  - Se limpia la cache usando `IOutputCacheStore.EvictByTagAsync("properties", ...)`.
+
+Esto mejora el rendimiento en escenarios de alto consumo de lectura.
+
+---
+
+## 📦 Formato de respuesta global (ApiResponse) <a id="formato-de-respuesta-global-apiresponse"></a>
+
+Todas las respuestas siguen el contrato:
+
+```csharp
+public class ApiResponse<T>
+{
+    public bool Success { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public T? Data { get; set; }
+    public PaginationMetadata? Pagination { get; set; }
+
+    public static ApiResponse<T> Ok(T data, string message = "") { ... }
+    public static ApiResponse<T> Fail(string message) { ... }
+}
+```
+
+### Ejemplo de respuesta paginada:
 
 ```json
 {
   "success": true,
   "message": "",
-  "data": {},
-  "pagination": {}
+  "data": [
+    {
+      "idProperty": 1,
+      "name": "Beautiful House",
+      "address": "123 Main St, NY",
+      "price": 250000,
+      "codeInternal": "INT-001",
+      "year": 2024,
+      "ownerFullName": "John Doe",
+      "images": [],
+      "traces": []
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "pageSize": 10,
+    "totalItems": 25,
+    "totalPages": 3
+  }
 }
 ```
 
 ---
 
-## 🧪 Pruebas unitarias <a id="pruebas-unitarias"></a>
+## 🧪 Pruebas unitarias (NUnit + Moq) <a id="pruebas-unitarias-nunit--moq"></a>
 
-Ejecutadas **directamente en Visual Studio** mediante:
+El proyecto incluye una batería de pruebas con **NUnit** y **Moq**, cubriendo:
 
-**Test → Test Explorer → Run All**
+- **AuthsControllerTests**
+  - Registro
+  - Login (credenciales válidas/ inválidas)
+  - Refresh token (válido / inválido / expirado / revocado)
+  - Logout
 
-Frameworks:
+- **PropertiesControllerTests**
+  - GetAll con paginación
+  - GetById
+  - Filter
+  - Create / Update / ChangePrice
 
-- **NUnit**
-- **Moq**
+- **PropertyServiceTests**
+  - CreateAsync
+  - UpdateAsync
+  - ChangePriceAsync
+  - GetAll / GetById
 
-Se prueba:
+- **PropertyImageServiceTests**
+  - AddImageAsync
+  - DeleteAsync
 
-- Auths
-- Properties
-- PropertyImages
-- PropertyTraces
-- Servicios y UoW mockeado
+- **PropertyTraceServiceTests**
+  - AddTraceAsync
+  - GetByPropertyIdAsync
+
+### Utilidades de prueba
+
+- `FakeUserManager` para simular `UserManager<OwnerEntity>`
+- Mock completo de `IUnitOfWork`, incluyendo:
+  - `PropertyRepository`
+  - `PropertyImageRepository`
+  - `PropertyTraceRepository`
+  - `BeginTransactionAsync`, `CommitAsync`, `RollbackAsync`, `SaveChangesAsync`
+
+Para ejecutar los tests desde **Visual Studio 2026 / 2022**:
+
+1. Abrir **Test → Test Explorer**
+2. Clic en **Run All**
+
+Alternativamente, pueden ejecutarse por CLI:
+
+```bash
+dotnet test
+```
 
 ---
 
-## 🐳 Docker (opcional) — Seq
+## 🐳 Docker (opcional) <a id="docker-opcional"></a>
 
-Para logs estructurados:
+Levantar Seq con Docker Desktop
+
+Con Docker Desktop instalado, ejecutar en PowerShell o terminal:
 
 ```bash
-docker run -d --name seq -e ACCEPT_EULA=Y -p 5341:80 datalust/seq
+docker pull datalust/seq
+
+docker run -d --name seq ^
+  -e ACCEPT_EULA=Y ^
+  -e SEQ_FIRSTRUN_ADMINPASSWORD=Admin123$ ^
+  -p 5341:80 datalust/seq
 ```
 
-Abrir:
+Luego abrir:
 
-```
+```text
 http://localhost:5341
 ```
 
----
-
-## 🔐 Seguridad avanzada (JWE + AES-GCM)
-
-- El AccessToken es **cifrado (JWE)** antes de enviarse.
-- Las respuestas en producción son cifradas con **AES-GCM**.
-- Middleware automático según entorno.
-
-Incluye `/debug/decrypt` disponible **solo en Development**.
+Ahí se visualizarán los logs emitidos por la API (requests, errores, etc.) en tiempo real.
 
 ---
+<img width="1919" height="921" alt="Seq" src="https://github.com/user-attachments/assets/b3f897cf-d0c8-4ef8-8e1b-9a98c273e412" />
 
-## ▶️ Cómo ejecutar el proyecto <a id="ejecución"></a>
+<img width="1919" height="918" alt="Seq2" src="https://github.com/user-attachments/assets/cd33d007-e2db-4444-a45d-ee5a91c7f9ba" />
 
-### 1. Clonar
+## ▶️ Cómo ejecutar el proyecto <a id="cómo-ejecutar-el-proyecto"></a>
+
+### 1. Clonar el repositorio
 
 ```bash
-git clone <repo>
+git clone <tu-repo>
 cd RealState
 ```
 
 ### 2. Configurar `appsettings.json`
 
-### 3. Restaurar paquetes
+- Ajustar `ConnectionStrings:DefaultConnection`
+- Ajustar `ConnectionStrings:AzureStorageConnection` si aplica
+- Ajustar `FileConfiguration:Blob` según el modo de almacenamiento
 
-Visual Studio lo hace automáticamente al abrir la solución.
+### 3. Ejecutar migraciones / seeder
 
-### 4. Ejecutar migraciones (opcional)
+Opciones:
 
-Package Manager Console:
+- **Automático**: la app crea la BD al iniciar.
+- O manualmente:
 
-```powershell
-Update-Database
+```bash
+dotnet ef database update
 ```
 
-### 5. Ejecutar la API
+### 4. Iniciar la API
 
-Presiona **F5** en Visual Studio.
-
-Documentación disponible en:
-
+```bash
+dotnet run --project RealState.WebAPI
 ```
-https://localhost:<puerto>/scalar/v1
+
+### 5. Probar la API
+
+- Abrir Scalar/Swagger (según configuración de tu proyecto), por ejemplo:
+
+```text
+https://localhost:7032/scalar/v1
 ```
+
+Desde allí puedes probar todos los endpoints definidos en `v1.json`.
 
 ---
 
-## 🚀 Roadmap
+## 🚀 Roadmap <a id="roadmap"></a>
 
-- Agregar roles y autorización avanzada
-- Cache distribuida (Redis)
-- Ordenamiento dinámico
-- Frontend SPA
-- Pruebas de integración
-- Observabilidad con Prometheus/Grafana
+Posibles mejoras futuras:
+
+- Roles y autorización basada en roles (admin / owner normal)
+- Uso de **cache distribuido** (Redis) en lugar de MemoryCache/OutputCache local para escenarios con múltiples instancias.
+- Aplicar **Polly** para resiliencia (reintentos, circuit breakers, timeouts en operaciones críticas).
+- Health checks y métricas de observabilidad (Prometheus / OpenTelemetry).
+- Pruebas de integración y de carga (k6, JMeter).- Soporte para ordenamiento dinámico en filtros (price asc/desc, year, etc.)
+- Endpoints públicos para listado de propiedades sin autenticación
+- Frontend SPA (Angular/React) consumiendo esta API
+- Métricas con Prometheus + Grafana
 
 ---
-
