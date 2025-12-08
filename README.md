@@ -14,7 +14,7 @@ Incluye:
 
 ---
 
-## 📑 Tabla de contenido
+## 📑 Tabla de contenido <a id="tabla-de-contenido"></a>
 
 1. [Arquitectura general](#arquitectura-general)
 2. [Modelo de datos (ERD)](#modelo-de-datos-erd)
@@ -37,10 +37,11 @@ Incluye:
 13. [Docker (opcional)](#docker-opcional)
 14. [Cómo ejecutar el proyecto](#cómo-ejecutar-el-proyecto)
 15. [Roadmap](#roadmap)
+16. [Seguridad avanzada (JWE + cifrado de responses)](#seguridad-avanzada-jwe--cifrado-de-responses)
 
 ---
 
-## 🏗️ Arquitectura general
+## 🏗️ Arquitectura general <a id="arquitectura-general"></a>
 
 El proyecto sigue una arquitectura en capas, separando responsabilidades claramente:
 
@@ -68,7 +69,7 @@ HTTP Request
 
 ---
 
-## 🗄️ Modelo de datos (ERD)
+## 🗄️ Modelo de datos (ERD) <a id="modelo-de-datos-erd"></a>
 
 Modelo basado en el diagrama relacional de la prueba técnica:
 
@@ -95,7 +96,7 @@ Modelo basado en el diagrama relacional de la prueba técnica:
 
 ---
 
-## 🧰 Tecnologías utilizadas
+## 🧰 Tecnologías utilizadas <a id="tecnologías-utilizadas"></a>
 
 | Tecnología | Uso |
 |-----------|-----|
@@ -112,9 +113,9 @@ Modelo basado en el diagrama relacional de la prueba técnica:
 
 ---
 
-## ⚙️ Configuración del proyecto
+## ⚙️ Configuración del proyecto <a id="configuración-del-proyecto"></a>
 
-### Cadenas de conexión
+### Cadenas de conexión <a id="cadenas-de-conexión"></a>
 
 En `appsettings.json` se definen las cadenas de conexión:
 
@@ -135,7 +136,7 @@ Si no vas a usar Azure Blob, puedes dejar un valor dummy, pero la clave es que `
 
 ---
 
-### Configuración de archivos (local / Azure Blob)
+### Configuración de archivos (local / Azure Blob) <a id="configuración-de-archivos-local--azure-blob"></a>
 
 En `FileConfiguration` (vía `IGenericOptionsService<FileConfiguration>`) se controla dónde se guardan los archivos:
 
@@ -150,7 +151,7 @@ En `FileConfiguration` (vía `IGenericOptionsService<FileConfiguration>`) se con
 
 ---
 
-## 🌱 Seeder automático
+## 🌱 Seeder automático <a id="seeder-automático"></a>
 
 El proyecto incluye un **seeder** que:
 
@@ -165,7 +166,7 @@ Esto significa que:
 
 ---
 
-## 🔐 Autenticación (Identity + JWT + Refresh Tokens)
+## 🔐 Autenticación (Identity + JWT + Refresh Tokens) <a id="autenticación-identity--jwt--refresh-tokens"></a>
 
 La API utiliza:
 
@@ -211,11 +212,11 @@ Todos responden utilizando el modelo **ApiResponse<T>**.
 
 ---
 
-## 📍 Endpoints principales
+## 📍 Endpoints principales <a id="endpoints-principales"></a>
 
 > La especificación completa de la API está en `v1.json` (OpenAPI/Scalar).
 
-### Auths
+### Auths <a id="auths"></a>
 
 | Método | Endpoint | Descripción |
 |--------|----------|-------------|
@@ -227,7 +228,7 @@ Todos responden utilizando el modelo **ApiResponse<T>**.
 
 ---
 
-### Properties
+### Properties <a id="properties"></a>
 
 Controlador: `PropertiesController`
 
@@ -244,7 +245,7 @@ Los listados devuelven `ApiResponse<IEnumerable<PropertyDTO>>` con metadata de p
 
 ---
 
-### PropertyImages
+### PropertyImages <a id="propertyimages"></a>
 
 Controlador: `PropertyImagesController`
 
@@ -255,7 +256,7 @@ Controlador: `PropertyImagesController`
 
 ---
 
-### PropertyTraces
+### PropertyTraces <a id="propertytraces"></a>
 
 Controlador: `PropertyTracesController`
 
@@ -266,7 +267,7 @@ Controlador: `PropertyTracesController`
 
 ---
 
-## 🔎 Filtros y paginación de propiedades
+## 🔎 Filtros y paginación de propiedades <a id="filtros-y-paginación-de-propiedades"></a>
 
 El endpoint de filtros expone varios parámetros opcionales:
 
@@ -300,7 +301,7 @@ Internamente, el `PropertiesController` utiliza:
 
 ---
 
-## 🖼️ Manejo de imágenes
+## 🖼️ Manejo de imágenes <a id="manejo-de-imágenes"></a>
 
 ### Owners
 
@@ -331,7 +332,7 @@ En el registro y actualización de perfil:
 
 ---
 
-## ⚡ Output Caching
+## ⚡ Output Caching <a id="output-caching"></a>
 
 El listado principal de propiedades (`GET /api/v1/properties`) utiliza **OutputCache**:
 
@@ -348,7 +349,7 @@ Esto mejora el rendimiento en escenarios de alto consumo de lectura.
 
 ---
 
-## 📦 Formato de respuesta global (ApiResponse)
+## 📦 Formato de respuesta global (ApiResponse) <a id="formato-de-respuesta-global-apiresponse"></a>
 
 Todas las respuestas siguen el contrato:
 
@@ -395,7 +396,7 @@ public class ApiResponse<T>
 
 ---
 
-## 🧪 Pruebas unitarias (NUnit + Moq)
+## 🧪 Pruebas unitarias (NUnit + Moq) <a id="pruebas-unitarias-nunit--moq"></a>
 
 El proyecto incluye una batería de pruebas con **NUnit** y **Moq**, cubriendo:
 
@@ -442,7 +443,7 @@ dotnet test
 
 ---
 
-## 🐳 Docker (opcional)
+## 🐳 Docker (opcional) <a id="docker-opcional"></a>
 
 Levantar Seq con Docker Desktop
 
@@ -470,7 +471,85 @@ Ahí se visualizarán los logs emitidos por la API (requests, errores, etc.) en 
 
 <img width="1919" height="918" alt="Seq2" src="https://github.com/user-attachments/assets/cd33d007-e2db-4444-a45d-ee5a91c7f9ba" />
 
-## ▶️ Cómo ejecutar el proyecto
+---
+
+## 🔐 Seguridad avanzada (JWE + cifrado de responses) <a id="seguridad-avanzada-jwe--cifrado-de-responses"></a>
+
+Esta API implementa mecanismos adicionales de seguridad a nivel de autenticación y transporte de datos, además del uso estándar de HTTPS.
+
+### 1. Token cifrado con JWE (RSA + AES-GCM)
+
+El `accessToken` que se devuelve en el login **no es un JWT plano legible**, sino un token **JWE** que encapsula el JWT firmado internamente.
+
+- El JWT interno se firma usando la `JwtConfiguration.Key` (HMAC-SHA256).
+- Luego se **cifra completamente** usando:
+  - `JweAlgorithm.RSA_OAEP`
+  - `JweEncryption.A256GCM`
+- El resultado es un token JWE que se envía al cliente y se usa en:
+  ```http
+  Authorization: Bearer {accessToken}
+  ```
+- En la API, el middleware de autenticación:
+  1. Lee el header `Authorization`.
+  2. Extrae el token JWE (sin el prefijo `Bearer `).
+  3. Lo descifra usando la **clave privada RSA** (`CryptoConfiguration.PrivateKey`).
+  4. Obtiene el JWT original y lo valida con las reglas normales de `TokenValidationParameters` (emisor, audiencia, firma, expiración, etc.).
+
+De esta forma:
+- El cliente nunca ve el payload del JWT en texto claro.
+- Cualquier intermediario que inspeccione el tráfico HTTP solo verá un token cifrado.
+
+### 2. Cifrado de responses JSON con AES-GCM
+
+En **entornos de Producción** (`ASPNETCORE_ENVIRONMENT != Development`), todos los responses que cumplan:
+
+- Ruta que comienza con `/api`
+- `Content-Type = application/json`
+
+son interceptados por `ResponseEncryptionMiddleware` y cifrados con **AES-GCM** antes de ser enviados al cliente.
+
+- La clave simétrica se toma de `CryptoConfiguration.AesKey` (formato hex).
+- Se genera un `nonce` aleatorio de 12 bytes por respuesta.
+- El resultado retornado al cliente tiene la forma:
+
+```json
+{
+  "Nonce": "<base64>",
+  "Cipher": "<base64>",
+  "Tag": "<base64>"
+}
+```
+
+Para desencriptar en el cliente:
+1. Se convierten `Nonce`, `Cipher` y `Tag` desde Base64 a bytes.
+2. Se usa la misma `AesKey` para ejecutar `AesGcm.Decrypt`.
+3. El resultado es el JSON original que devolvió el controller (por ejemplo, un `ApiResponse<T>`).
+
+En **Development**, el middleware se desactiva y las respuestas JSON se devuelven **sin cifrar** para facilitar el debugging con Postman, Scalar, etc.
+
+### 3. Endpoint de debug para desencriptar responses
+
+Para facilitar las pruebas mientras se desarrolla el cliente, se incluye un controlador de depuración:
+
+```http
+POST /debug/decrypt
+```
+
+- Solo está disponible si el entorno es **Development**.
+- Recibe un body con el JSON cifrado que devuelve la API en Producción, por ejemplo:
+
+```json
+{
+  "encrypted": "{ "Nonce": "...", "Cipher": "...", "Tag": "..." }"
+}
+```
+
+- Internamente utiliza el mismo helper `AesHelper.DecryptToString(...)` y la misma `CryptoConfiguration.AesKey`.
+- Devuelve el JSON plano dentro de una propiedad `decrypted`, para inspección manual.
+
+> 🔒 En Producción este endpoint debe estar deshabilitado (la verificación de entorno ya lo bloquea) y solo clientes autorizados que conocen la `AesKey` pueden desencriptar las respuestas.
+
+## ▶️ Cómo ejecutar el proyecto <a id="cómo-ejecutar-el-proyecto"></a>
 
 ### 1. Clonar el repositorio
 
@@ -514,7 +593,7 @@ Desde allí puedes probar todos los endpoints definidos en `v1.json`.
 
 ---
 
-## 🚀 Roadmap
+## 🚀 Roadmap <a id="roadmap"></a>
 
 Posibles mejoras futuras:
 
